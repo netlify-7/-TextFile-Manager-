@@ -173,7 +173,7 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
     <button class="tab" type="button" role="tab" data-tab="link" aria-selected="false">Link</button>
     <button class="tab" type="button" role="tab" data-tab="hist" aria-selected="false">History<b id="thh"></b></button>
   </nav>
-  <p class="note" id="note" hidden>Browser storage is blocked in this view, so your data will not survive a refresh. Open this page in a regular browser tab.</p>
+  <p class="note" id="note" hidden>Cloud storage is not connected, so changes are not saved.</p>
 
   <section id="tab-copy" class="panel">
   <p class="sub">Choose text files or ZIP files. ZIPs are unpacked automatically. Tap copy to copy the full text; the file then leaves the list.</p>
@@ -200,7 +200,7 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
   </section>
 
   <section id="tab-lib" class="panel" hidden>
-    <p class="sub">Import text files, ZIP files or a whole folder once. ZIPs are unpacked automatically and everything stays saved in this browser, even offline. Tap Analyze to remove exact duplicate files and rename everything in order. Delete any file, then tap Filter to close the gaps in numbering.</p>
+    <p class="sub">Import text files, ZIP files or a whole folder once. ZIPs are unpacked automatically and everything is saved in the Firebase cloud, so it is there on every device. Tap Analyze to remove exact duplicate files and rename everything in order. Delete any file, then tap Filter to close the gaps in numbering.</p>
     <div class="picks">
     <label class="pick">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
@@ -290,35 +290,114 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+// Paste your Firebase web app config here (Firebase console > Project settings > Your apps > Web app).
+window.FIREBASE_CONFIG={apiKey:"AIzaSyDPSe89uP__vYgtCo1x0idZMF2NEZGlVP0",authDomain:"textfile-manager.firebaseapp.com",projectId:"textfile-manager",storageBucket:"textfile-manager.firebasestorage.app",messagingSenderId:"102658250637",appId:"1:102658250637:web:8d12546ab0255f1f344fc4"};
+// Unique ids so two devices never create the same id.
+window.nid=(function(){var l=0;return function(){var t=Date.now()*1000;l=t>l?t:l+1;return l}})();
+// Cloud-only storage (Firebase Firestore). Nothing is kept in the browser.
+// Every record lives in collection "r" as JSON split into parts of 200K chars (Firestore documents are limited to 1 MB).
 window.store=(function(){
-  var db=null,ls=null,mem={},ready;
-  try{ls=window.localStorage;ls.setItem('_t','1');ls.removeItem('_t')}catch(e){ls=null}
+  var CFG=window.FIREBASE_CONFIG,CH=200000,db=null,C={},P={},data={},Q=Promise.resolve(),fail='',ready;
+  function err(m){fail=m;var n=document.getElementById('note');if(n){n.textContent='Cloud storage: '+m;n.hidden=false}}
+  function did(s,k,i){return s+'~'+k+'~'+i}
+  function put(ops,s,k,v){
+    var j=JSON.stringify(v),n=Math.max(1,Math.ceil(j.length/CH)),old=P[s+'~'+k]||0,i;
+    for(i=0;i<n;i++)ops.push(['set',did(s,k,i),{s:s,k:String(k),p:i,np:n,j:j.slice(i*CH,(i+1)*CH)}]);
+    for(i=n;i<old;i++)ops.push(['del',did(s,k,i)]);
+    P[s+'~'+k]=n;
+  }
+  function drop(ops,s,k){for(var i=0,n=P[s+'~'+k]||0;i<n;i++)ops.push(['del',did(s,k,i)]);delete P[s+'~'+k]}
+  // Writes only what changed since the last save: new or edited records are put, missing ones are deleted.
+  function syncSet(s,list,same,ops){
+    var prev=C[s]||{},next={};
+    list.forEach(function(x){next[x.k]=x.v;if(!(x.k in prev)||!same(prev[x.k],x.v))put(ops,s,x.k,x.v)});
+    Object.keys(prev).forEach(function(k){if(!(k in next))drop(ops,s,k)});
+    C[s]=next;
+  }
+  function fsame(a,b){return a.name===b.name&&a.text===b.text&&a.size===b.size}
+  function commit(ops){
+    if(!db||!ops.length)return Q;
+    Q=Q.then(function(){
+      var groups=[],cur=[],sz=0;
+      ops.forEach(function(o){var w=o[2]?o[2].j.length:0;if(cur.length>=400||(cur.length&&sz+w>3000000)){groups.push(cur);cur=[];sz=0}cur.push(o);sz+=w});
+      if(cur.length)groups.push(cur);
+      return groups.reduce(function(pr,g){return pr.then(function(){
+        var b=db.batch();
+        g.forEach(function(o){var r=db.collection('r').doc(o[1]);if(o[0]==='set')b.set(r,o[2]);else b.delete(r)});
+        return b.commit();
+      })},Promise.resolve());
+    }).catch(function(e){err('save failed ('+(e&&(e.code||e.message)||'unknown')+')')});
+    return Q;
+  }
+  function loadAll(){
+    return db.collection('r').get().then(function(snap){
+      var g={};
+      snap.forEach(function(d){var x=d.data(),key=x.s+'~'+x.k,o=g[key]||(g[key]={s:x.s,k:x.k,np:x.np,c:0,parts:[]});o.parts[x.p]=x.j;o.c++});
+      Object.keys(g).forEach(function(key){
+        var o=g[key];if(o.c!==o.np)return;
+        try{(C[o.s]=C[o.s]||{})[o.k]=JSON.parse(o.parts.join(''));P[key]=o.np}catch(e){}
+      });
+      return snap.size;
+    });
+  }
+  function build(){
+    function list(s){var m=C[s]||{};return Object.keys(m).map(function(k){var v=m[k];return {id:+k,name:v.name,text:v.text,size:v.size}}).sort(function(a,b){return a.id-b.id})}
+    data.lib={uid:0,files:list('lib')};data.copy={uid:0,files:list('copy')};
+    data.hist={items:Object.keys(C.hist||{}).map(function(k){return C.hist[k]})};
+    if(C.meta&&typeof C.meta.dlno==='number')data.dlno=C.meta.dlno;
+  }
+  // One-time move of data from the old browser database into the cloud, then the browser copy is deleted.
+  function oldRead(){
+    return new Promise(function(res){
+      try{
+        var r=indexedDB.open('tfm');
+        r.onerror=r.onblocked=function(){res(null)};
+        r.onsuccess=function(){
+          var d=r.result;
+          if(!d.objectStoreNames.contains('kv')){d.close();try{indexedDB.deleteDatabase('tfm')}catch(e){}res(null);return}
+          var out={},ks=['copy','lib','hist','dlno'],n=ks.length,os=d.transaction('kv').objectStore('kv');
+          function fin(){if(--n===0){d.close();res(out)}}
+          ks.forEach(function(k){var g=os.get(k);g.onsuccess=function(){if(g.result!==undefined)out[k]=g.result;fin()};g.onerror=fin});
+        };
+      }catch(e){res(null)}
+    });
+  }
+  function migrate(n){
+    if(n>0)return;
+    return oldRead().then(function(o){
+      if(!o)return;
+      var ops=[];
+      ['lib','copy'].forEach(function(k){if(o[k]&&o[k].files)syncSet(k,o[k].files.map(function(f){return {k:String(f.id),v:{name:f.name,text:f.text,size:f.size}}}),fsame,ops)});
+      if(o.hist&&o.hist.items)syncSet('hist',o.hist.items.map(function(h){return {k:h.id,v:h}}),function(){return true},ops);
+      if(typeof o.dlno==='number')syncSet('meta',[{k:'dlno',v:o.dlno}],function(a,b){return a===b},ops);
+      return commit(ops).then(function(){
+        if(fail)return;
+        try{indexedDB.deleteDatabase('tfm')}catch(e){}
+        try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('tfm_')===0)localStorage.removeItem(k)})}catch(e){}
+      });
+    });
+  }
   ready=new Promise(function(res){
-    try{
-      var r=indexedDB.open('tfm',1);
-      r.onupgradeneeded=function(){r.result.createObjectStore('kv')};
-      r.onsuccess=function(){db=r.result;res()};
-      r.onerror=r.onblocked=function(){res()};
-    }catch(e){res()}
+    if(!window.firebase||!firebase.firestore){err('Firebase could not be loaded. Check your internet connection.');res();return}
+    if(!CFG||/^PASTE/.test(CFG.projectId||'PASTE')||/^PASTE/.test(CFG.apiKey||'PASTE')){err('Firebase config is missing. Paste it at FIREBASE_CONFIG in this file.');res();return}
+    try{db=firebase.initializeApp(CFG).firestore()}catch(e){err('Firebase setup failed');res();return}
+    loadAll().then(migrate).then(function(){build();res()},function(e){db=null;err('cannot load data ('+(e&&(e.code||e.message)||'error')+')');res()});
   });
-  try{navigator.storage.persist()}catch(e){}
   return {
     ready:ready,
-    persistent:function(){return !!(db||ls)},
-    get:function(k){return ready.then(function(){
-      if(db)return new Promise(function(res){
-        try{var g=db.transaction('kv').objectStore('kv').get(k);g.onsuccess=function(){res(g.result)};g.onerror=function(){res()}}catch(e){res()}
-      });
-      if(ls){try{return JSON.parse(ls.getItem('tfm_'+k))||undefined}catch(e){}}
-      return mem[k];
-    })},
-    set:function(k,v){mem[k]=v;return ready.then(function(){
-      if(db)return new Promise(function(res){
-        try{var t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=function(){res(true)};t.onerror=t.onabort=function(){res(false)}}catch(e){res(false)}
-      });
-      if(ls){try{ls.setItem('tfm_'+k,JSON.stringify(v));return true}catch(e){return false}}
-      return false;
+    persistent:function(){return !!db&&!fail},
+    get:function(k){return ready.then(function(){return data[k]})},
+    set:function(k,v){return ready.then(function(){
+      if(!db)return false;
+      var ops=[];
+      if(k==='lib'||k==='copy')syncSet(k,v.files.map(function(f){return {k:String(f.id),v:{name:f.name,text:f.text,size:f.size}}}),fsame,ops);
+      else if(k==='hist')syncSet('hist',v.items.map(function(h){return {k:h.id,v:h}}),function(){return true},ops);
+      else if(k==='dlno')syncSet('meta',[{k:'dlno',v:v}],function(a,b){return a===b},ops);
+      else return false;
+      return commit(ops).then(function(){return !fail});
     })}
   };
 })();
@@ -590,7 +669,7 @@ window.store=(function(){
       lset(1,'',r.items.length,'Adding to the list…');
       setTimeout(function(){
         r.items.forEach(function(x){
-          files.push({id:++uid,name:x.name,text:x.text,size:x.size,nname:norm(x.name),ntext:norm(x.text)});
+          files.push({id:nid(),name:x.name,text:x.text,size:x.size,nname:norm(x.name),ntext:norm(x.text)});
         });
         render();save();lend();
         toast(summary(r.items.length,r,0));
@@ -610,7 +689,7 @@ window.store=(function(){
     var added=0,dup=0;
     items.forEach(function(x){
       if(files.some(function(f){return f.name===x.name&&f.text===x.text})){dup++;return}
-      files.push({id:++uid,name:x.name,text:x.text,size:x.size,nname:norm(x.name),ntext:norm(x.text)});added++;
+      files.push({id:nid(),name:x.name,text:x.text,size:x.size,nname:norm(x.name),ntext:norm(x.text)});added++;
     });
     if(added){render();save()}
     return {added:added,dup:dup};
@@ -700,7 +779,7 @@ window.store=(function(){
         var added=0,dup=0;
         r.items.forEach(function(x){
           if(lib.some(function(f){return f.name===x.name&&f.text===x.text})){dup++;return}
-          lib.push(T.index({id:++uid,name:x.name,text:x.text,size:x.size}));added++;
+          lib.push(T.index({id:nid(),name:x.name,text:x.text,size:x.size}));added++;
         });
         lib.sort(nat);render();save();T.lend();
         T.toast(T.summary(added,r,dup));
@@ -942,7 +1021,7 @@ window.store=(function(){
     var names=nextNames(fresh.length),made=[],enc=new TextEncoder();
     hideSnack();
     fresh.forEach(function(l,i){
-      var f=T.index({id:++uid,name:names[i],text:l,size:enc.encode(l).length});
+      var f=T.index({id:nid(),name:names[i],text:l,size:enc.encode(l).length});
       lib.push(f);made.push(f);
     });
     recent=made.map(function(f){return f.id}).reverse().concat(recent).slice(0,8);
@@ -1042,7 +1121,7 @@ window.store=(function(){
     var made=[],skip=0;
     hCur.files.forEach(function(x){
       if(lib.some(function(f){return f.name===x.name&&f.text===x.text})){skip++;return}
-      var f=T.index({id:++uid,name:x.name,text:x.text,size:x.size});lib.push(f);made.push(f.id);
+      var f=T.index({id:nid(),name:x.name,text:x.text,size:x.size});lib.push(f);made.push(f.id);
     });
     if(!made.length){T.toast('All these files are already in the Library');return}
     lib.sort(nat);hideSnack();render();save();
