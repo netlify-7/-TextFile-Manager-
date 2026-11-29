@@ -98,6 +98,9 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
 .lhead{display:flex;align-items:center;gap:10px;font-weight:700}
 .spin{flex:none;width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.load.ind .fill{width:35%!important;transition:none;animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.load.ind #ldPct{visibility:hidden}
 .lname{margin:4px 0 12px;color:var(--muted);font-size:.85rem;min-height:1.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track{height:10px;border-radius:999px;background:var(--border);overflow:hidden}
 .fill{position:relative;height:100%;width:0;border-radius:999px;background:var(--accent);overflow:hidden;transition:width .18s linear}
@@ -162,6 +165,36 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
 .lkbox .analyze{margin-top:0}
 .lkh{margin:22px 2px 10px;font-weight:600}
 .lkh[hidden]{display:none}
+
+:root{--ai2:#7c3aed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ai2:#a78bfa}}
+:root[data-theme="dark"]{--ai2:#a78bfa}
+.ai{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;overscroll-behavior:contain}
+.ai[hidden]{display:none}
+.aicard{width:100%;max-width:340px;text-align:center;padding:26px 20px 22px;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:24px;box-shadow:0 18px 48px rgba(0,0,0,.2),0 0 60px color-mix(in srgb,var(--ai2) 22%,transparent);animation:aiin .35s ease both}
+@keyframes aiin{from{opacity:0;transform:translateY(12px) scale(.96)}}
+.aistar{position:relative;width:120px;height:120px;margin:0 auto 14px;display:grid;place-items:center}
+.aistar svg{position:relative;width:62px;height:62px;overflow:visible;animation:aibeat 1.8s ease-in-out infinite;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ai2) 70%,transparent))}
+@keyframes aibeat{0%,100%{transform:scale(.88) rotate(0)}50%{transform:scale(1.14) rotate(45deg)}}
+.ring{position:absolute;inset:18px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:aiping 2.4s ease-out infinite}
+.ring:nth-child(2){animation-delay:.8s;border-color:var(--ai2)}
+.ring:nth-child(3){animation-delay:1.6s}
+@keyframes aiping{0%{transform:scale(.5);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.orbit{position:absolute;inset:0;animation:aispin 6s linear infinite}
+@keyframes aispin{to{transform:rotate(360deg)}}
+.orbit b{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;background:var(--accent);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:aitw 1.4s ease-in-out infinite}
+.orbit b:nth-child(1){transform:rotate(0) translateY(-54px)}
+.orbit b:nth-child(2){transform:rotate(120deg) translateY(-54px);background:var(--ai2);animation-delay:.45s}
+.orbit b:nth-child(3){transform:rotate(240deg) translateY(-54px);animation-delay:.9s}
+@keyframes aitw{0%,100%{opacity:.25;scale:.6}50%{opacity:1;scale:1.15}}
+.aitt{font-size:1.1rem;font-weight:700;background:linear-gradient(90deg,var(--accent),var(--ai2),var(--accent));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aishine 2.2s linear infinite}
+@keyframes aishine{to{background-position:-200% 0}}
+.aistat{min-height:1.4em;margin:6px 0 16px;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.aistat.sw{animation:aisw .4s ease both}
+@keyframes aisw{from{opacity:0;transform:translateY(5px)}}
+.aitrack{height:6px;border-radius:999px;background:var(--border);overflow:hidden}
+.aifill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--ai2));transition:width .6s ease}
+@media (prefers-reduced-motion:reduce){.aistar svg,.ring,.orbit,.orbit b,.aitt,.aicard{animation:none}.ring{display:none}.aifill{transition:none}}
 </style>
 </head>
 <body>
@@ -246,10 +279,10 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
   </section>
 
   <section id="tab-link" class="panel" hidden>
-    <p class="sub">Copy a link, then tap Paste link. A text file containing that link is created in your Library automatically, numbered after the files already there (best 158 becomes best 159). No files yet starts at best 1.</p>
+    <p class="sub">Copy a link, then tap Paste link. A text file containing that link is created in your Library automatically.</p>
     <div class="lkbox">
       <button class="analyze" id="lkpaste" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/></svg>Paste link</button>
-      <div class="lknext">Next file: <b id="lknext">best 1.txt</b></div>
+      <div class="lknext">Current file: <b id="lknext">none yet</b></div>
       <textarea id="lkin" placeholder="If Paste link is blocked, long-press here and paste" aria-label="Paste link here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     </div>
     <div class="lkh" id="lkhead" hidden>Just added</div>
@@ -281,15 +314,27 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
   </div>
   <div class="rscroll" id="rdScroll"><div class="rbody" id="rdBody"></div></div>
 </div>
-<div class="load" id="load" hidden role="dialog" aria-modal="true" aria-label="Importing files">
+<div class="load ind" id="load" role="dialog" aria-modal="true" aria-label="Loading from Firebase">
   <div class="lcard">
-    <div class="lhead"><span class="spin" aria-hidden="true"></span><span id="ldTitle">Reading files…</span></div>
+    <div class="lhead"><span class="spin" aria-hidden="true"></span><span id="ldTitle">Loading from Firebase…</span></div>
     <div class="lname" id="ldName"></div>
     <div class="track" id="ldTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="ldFill"></div></div>
-    <div class="lnums"><span id="ldStat">Starting…</span><b id="ldPct">0%</b></div>
+    <div class="lnums"><span id="ldStat">Connecting to Firebase…</span><b id="ldPct">0%</b></div>
   </div>
 </div>
 
+<div class="ai" id="ai" hidden role="dialog" aria-modal="true" aria-label="Analyzing files">
+  <div class="aicard">
+    <div class="aistar" aria-hidden="true">
+      <i class="ring"></i><i class="ring"></i><i class="ring"></i>
+      <div class="orbit"><b></b><b></b><b></b></div>
+      <svg viewBox="0 0 100 100"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--ai2)"/></linearGradient></defs><path d="M50 4C54 34 66 46 96 50C66 54 54 66 50 96C46 66 34 54 4 50C34 46 46 34 50 4Z" fill="url(#aig)"/></svg>
+    </div>
+    <div class="aitt">Analyzing your files</div>
+    <div class="aistat" id="aiStat" role="status" aria-live="polite"></div>
+    <div class="aitrack"><div class="aifill" id="aiFill"></div></div>
+  </div>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -301,6 +346,7 @@ window.nid=(function(){var l=0;return function(){var t=Date.now()*1000;l=t>l?t:l
 // Every record lives in collection "r" as JSON split into parts of 200K chars (Firestore documents are limited to 1 MB).
 window.store=(function(){
   var CFG=window.FIREBASE_CONFIG,CH=200000,db=null,C={},P={},data={},Q=Promise.resolve(),fail='',ready;
+  function stage(m){var e=document.getElementById('ldStat');if(e)e.textContent=m}
   function err(m){fail=m;var n=document.getElementById('note');if(n){n.textContent='Cloud storage: '+m;n.hidden=false}}
   function did(s,k,i){return s+'~'+k+'~'+i}
   function put(ops,s,k,v){
@@ -334,6 +380,7 @@ window.store=(function(){
   }
   function loadAll(){
     return db.collection('r').get().then(function(snap){
+      stage('Reading '+snap.size+(snap.size===1?' record':' records')+' from Firebase\u2026');
       var g={};
       snap.forEach(function(d){var x=d.data(),key=x.s+'~'+x.k,o=g[key]||(g[key]={s:x.s,k:x.k,np:x.np,c:0,parts:[]});o.parts[x.p]=x.j;o.c++});
       Object.keys(g).forEach(function(key){
@@ -384,7 +431,7 @@ window.store=(function(){
     if(!window.firebase||!firebase.firestore){err('Firebase could not be loaded. Check your internet connection.');res();return}
     if(!CFG||/^PASTE/.test(CFG.projectId||'PASTE')||/^PASTE/.test(CFG.apiKey||'PASTE')){err('Firebase config is missing. Paste it at FIREBASE_CONFIG in this file.');res();return}
     try{db=firebase.initializeApp(CFG).firestore()}catch(e){err('Firebase setup failed');res();return}
-    loadAll().then(migrate).then(function(){build();res()},function(e){db=null;err('cannot load data ('+(e&&(e.code||e.message)||'error')+')');res()});
+    loadAll().then(migrate).then(function(){stage('Preparing your library\u2026');build();res()},function(e){db=null;err('cannot load data ('+(e&&(e.code||e.message)||'error')+')');res()});
   });
   return {
     ready:ready,
@@ -551,7 +598,7 @@ window.store=(function(){
     ldStat.textContent=stat?stat:n?n+(n===1?' text file found':' text files found'):'Starting\u2026';
   }
   function lstart(title,now){
-    clearTimeout(ldT);ldTitle.textContent=title;lset(0,'',0);
+    ld.classList.remove('ind');clearTimeout(ldT);ldTitle.textContent=title;lset(0,'',0);
     pend=false;waiting=false;clearTimeout(pendT);
     ld.hidden=false;ldAt=Date.now();
   }
@@ -561,6 +608,10 @@ window.store=(function(){
     if(!wait){ld.hidden=true;return}
     ldT=setTimeout(function(){ld.hidden=true},wait);
   }
+
+  // Cloud load indicator: shown from page start until the Firebase data has been applied to the lists.
+  lstart('Loading from Firebase\u2026');ld.classList.add('ind');lset(0,'',0,'Fetching your files from the cloud\u2026');
+  store.ready.then(function(){setTimeout(lend,0)});
 
   /* ---------- Picker wait: show the loader the moment the file chooser closes ---------- */
   var pend=false,pendT,waiting=false;
@@ -857,28 +908,37 @@ window.store=(function(){
   var anBusy=false;
   function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
   function common(arr,get){var c={},best='',bc=0;arr.forEach(function(x){var v=get(x);c[v]=(c[v]||0)+1;if(c[v]>bc){bc=c[v];best=v}});return best}
+  var aiEl=$('ai'),aiFill=$('aiFill'),aiStat=$('aiStat');
+  function aiSet(p,msg){
+    aiFill.style.width=Math.round(p*100)+'%';
+    if(msg&&aiStat.textContent!==msg){aiStat.textContent=msg;aiStat.classList.remove('sw');void aiStat.offsetWidth;aiStat.classList.add('sw')}
+  }
   async function analyze(){
     if(anBusy||!lib.length)return;
     anBusy=true;hideSnack();
     var before=lib.map(function(f){return {id:f.id,name:f.name,text:f.text,size:f.size}}),dups=0,renamed=0,failed=false;
-    T.lstart('Analyzing files…',true);
+    aiSet(0,'Reading your files\u2026');aiEl.hidden=false;
     try{
       var sorted=lib.slice().sort(nat),n=sorted.length,seen=new Set(),keep=[],i;
+      aiSet(.08,'Reading '+n+(n===1?' file':' files')+'\u2026');await wait(1500);
       for(i=0;i<n;i++){
         if(seen.has(sorted[i].text))dups++;else{seen.add(sorted[i].text);keep.push(sorted[i])}
-        if(i%20===0){T.lset(0.4*i/n,sorted[i].name,0,'Comparing content: '+(i+1)+' of '+n);await wait(0)}
+        if(i%20===0){aiSet(.12+.28*i/n,'Comparing content \u00b7 '+(i+1)+' of '+n);await wait(0)}
       }
-      T.lset(0.4,'',0,'Working out names…');await wait(150);
+      aiSet(.45,'Comparing content \u00b7 '+n+' of '+n);await wait(1500);
+      aiSet(.55,dups?'Found '+dups+(dups===1?' duplicate':' duplicates')+'\u2026':'No duplicates found\u2026');await wait(1500);
+      aiSet(.64,'Detecting numbering patterns\u2026');
       var groups={},keys=[];
       keep.forEach(function(f,idx){
         var m=/^(.*?)(\d+)((?:\.[^.]*)?)$/.exec(f.name);
         if(!m)return;
-        var k=JSON.stringify([m[1].toLowerCase().replace(/[\s_\-+.]+/g,' ').trim(),m[3].toLowerCase()]);
+        var ex=m[3].toLowerCase(),cl=(ex===''||ex==='.txt')?'.txt':ex;
+        var k=JSON.stringify([m[1].toLowerCase().replace(/[\s_\-+.]+/g,' ').trim(),cl]);
         if(!groups[k]){groups[k]=[];keys.push(k)}
         groups[k].push({f:f,p:m[1],e:m[3],n:parseInt(m[2],10),w:m[2].length,z:m[2].charAt(0)==='0'&&m[2].length>1,i:idx});
       });
       keys.forEach(function(k){
-        var g=groups[k].sort(function(a,b){return a.n-b.n||a.i-b.i}),w=0,pre=common(g,function(x){return x.p}),ext=common(g,function(x){return x.e});
+        var g=groups[k].sort(function(a,b){return a.n-b.n||a.i-b.i}),w=0,pre=common(g,function(x){return x.p}),ext=JSON.parse(k)[1]==='.txt'?'.txt':common(g,function(x){return x.e});
         g.forEach(function(x){if(x.z&&x.w>w)w=x.w});
         g.forEach(function(x,j){
           var s=String(j+1);while(s.length<w)s='0'+s;
@@ -886,15 +946,17 @@ window.store=(function(){
           if(nn!==x.f.name){x.f.name=nn;renamed++}
         });
       });
-      T.lset(0.7,'',0,'Removing duplicates and renaming…');await wait(150);
+      await wait(1500);
+      aiSet(.76,'Checking for gaps in the sequence\u2026');await wait(1500);
+      aiSet(.88,'Putting everything in order\u2026');await wait(1500);
       lib=keep;lib.forEach(function(f){T.index(f)});lib.sort(nat);
       render();save();
-      T.lset(1,'',0,dups||renamed?'Done':'Nothing to change');await wait(200);
+      aiSet(1,dups||renamed?'Analysis complete':'All clean, nothing to change');await wait(1000);
     }catch(err){
       failed=true;
       lib=before.map(function(f){return T.index(f)});lib.sort(nat);render();save();
       T.toast('Analyze failed: '+(err&&err.message||'unknown error'));
-    }finally{T.lend();anBusy=false}
+    }finally{aiEl.hidden=true;anBusy=false}
     if(failed)return;
     if(dups||renamed){
       showSnack((dups?'Removed '+dups+(dups===1?' duplicate':' duplicates'):'')+(dups&&renamed?', renamed ':renamed?'Renamed ':'')+(renamed?renamed+(renamed===1?' file':' files'):''),10000);
@@ -988,19 +1050,21 @@ window.store=(function(){
     var g={},best=null,out=[],i;
     lib.forEach(function(f){
       var m=NRE.exec(f.name);if(!m)return;
-      var key=m[1].toLowerCase()+'\u0000'+m[3].toLowerCase(),o=g[key],n=parseInt(m[2],10);
-      if(!o)o=g[key]={p:m[1],e:m[3],c:0,max:0,w:0};
+      var ex=m[3].toLowerCase(),cl=(ex===''||ex==='.txt')?'.txt':ex,key=m[1].toLowerCase()+'\u0000'+cl,o=g[key],n=parseInt(m[2],10);
+      if(!o)o=g[key]={p:m[1],e:cl==='.txt'?'.txt':m[3],c:0,max:0,w:0};
       o.c++;if(n>o.max)o.max=n;
       if(m[2].charAt(0)==='0'&&m[2].length>1&&m[2].length>o.w)o.w=m[2].length;
     });
     Object.keys(g).forEach(function(key){var o=g[key];if(!best||o.c>best.c||(o.c===best.c&&o.max>best.max))best=o});
     var p=best?best.p:'best ',e=best?best.e:'.txt',n0=best?best.max:0,w=best?best.w:0;
+    var cs=String(n0);while(cs.length<w)cs='0'+cs;nextNames.cur=best?p+cs+e:'';
     for(i=1;i<=k;i++){var s=String(n0+i);while(s.length<w)s='0'+s;out.push(p+s+e)}
     return out;
   }
   function lkRender(){
-    lkNext.textContent=nextNames(1)[0];
+    nextNames(0);
     var items=recent.map(function(id){return lib.filter(function(f){return f.id===id})[0]}).filter(Boolean);
+    lkNext.textContent=items.length?items[0].name:(nextNames.cur||'none yet');
     lkList.innerHTML='';
     items.forEach(function(f){
       var li=document.createElement('li'),info=div('info'),n=div('name'),pv=div('prev');
@@ -1011,6 +1075,7 @@ window.store=(function(){
   }
   function addLinks(raw){
     var links=(raw||'').split(/\r\n|\r|\n/).map(function(x){return x.trim()}).filter(Boolean),seen={},fresh=[],dups=0,ex=null;
+    hideSnack();
     if(!links.length){T.toast('Paste a link first');return}
     links.forEach(function(l){
       var hit=lib.filter(function(f){return f.text.trim()===l})[0];
@@ -1026,8 +1091,7 @@ window.store=(function(){
     });
     recent=made.map(function(f){return f.id}).reverse().concat(recent).slice(0,8);
     lib.sort(nat);lkIn.value='';render();save();
-    showSnack('Created '+(made.length===1?made[0].name:made.length+' files')+(dups?', '+dups+(dups===1?' duplicate':' duplicates')+' skipped':''),8000);
-    last={added:made.map(function(f){return f.id})};
+    if(dups)T.toast(dups+(dups===1?' duplicate link skipped':' duplicate links skipped'));
   }
   lkIn.addEventListener('paste',function(e){
     var t=(e.clipboardData&&e.clipboardData.getData('text'))||'';
@@ -1140,6 +1204,7 @@ window.store=(function(){
   // Tabs
   var tabs=document.querySelectorAll('.tab');
   function show(name){
+    hideSnack();
     Array.prototype.forEach.call(tabs,function(t){t.setAttribute('aria-selected',t.dataset.tab===name?'true':'false')});
     $('tab-copy').hidden=name!=='copy';$('tab-lib').hidden=name!=='lib';$('tab-link').hidden=name!=='link';$('tab-hist').hidden=name!=='hist';
   }
