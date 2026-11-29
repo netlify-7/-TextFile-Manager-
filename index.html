@@ -154,7 +154,7 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
 .hbar{position:sticky;bottom:0;z-index:3;margin:14px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--border)}
 .hbar .analyze{margin-top:0}
 .lkbox{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px}
-.lkbox textarea{display:block;width:100%;min-height:96px;resize:vertical;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none}
+.lkbox textarea{display:block;width:100%;min-height:64px;resize:vertical;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none}
 .lkbox textarea::placeholder{color:var(--muted)}
 .lkbox textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .lknext{margin:10px 2px 12px;color:var(--muted);font-size:.92rem}
@@ -246,11 +246,11 @@ li{box-shadow:0 1px 2px rgba(0,0,0,.05);border-radius:16px}
   </section>
 
   <section id="tab-link" class="panel" hidden>
-    <p class="sub">Paste a link. A text file containing that link is created in your Library automatically, numbered after the files already there (best 158 becomes best 159). No files yet starts at best 1.</p>
+    <p class="sub">Copy a link, then tap Paste link. A text file containing that link is created in your Library automatically, numbered after the files already there (best 158 becomes best 159). No files yet starts at best 1.</p>
     <div class="lkbox">
-      <textarea id="lkin" placeholder="Paste link here" aria-label="Paste link" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button class="analyze" id="lkpaste" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/></svg>Paste link</button>
       <div class="lknext">Next file: <b id="lknext">best 1.txt</b></div>
-      <button class="analyze" id="lkadd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create file</button>
+      <textarea id="lkin" placeholder="If Paste link is blocked, long-press here and paste" aria-label="Paste link here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     </div>
     <div class="lkh" id="lkhead" hidden>Just added</div>
     <ul id="lklist"></ul>
@@ -903,7 +903,7 @@ window.store=(function(){
   });
 
   // Link tab: paste a link and a text file named in order is created in the Library.
-  var lkIn=$('lkin'),lkAdd=$('lkadd'),lkNext=$('lknext'),lkList=$('lklist'),lkHead=$('lkhead'),recent=[],NRE=/^(.*?)(\d+)((?:\.[^.]*)?)$/;
+  var lkIn=$('lkin'),lkPaste=$('lkpaste'),lkNext=$('lknext'),lkList=$('lklist'),lkHead=$('lkhead'),recent=[],NRE=/^(.*?)(\d+)((?:\.[^.]*)?)$/;
   // Finds the most used "prefix + extension" in the Library and continues after its highest number. Empty Library: best 1.txt
   function nextNames(k){
     var g={},best=null,out=[],i;
@@ -955,7 +955,17 @@ window.store=(function(){
     if(t.trim()){e.preventDefault();addLinks(t)}
     else setTimeout(function(){if(lkIn.value.trim())addLinks(lkIn.value)},0);
   });
-  lkAdd.addEventListener('click',function(){addLinks(lkIn.value)});
+  lkIn.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addLinks(lkIn.value)}});
+  // Paste link button: reads the clipboard and creates the file straight away.
+  lkPaste.addEventListener('click',function(){
+    function blocked(){T.toast('Clipboard is blocked. Long-press the box below and paste there');try{lkIn.focus()}catch(e){}}
+    if(!navigator.clipboard||!navigator.clipboard.readText){blocked();return}
+    navigator.clipboard.readText().then(function(t){
+      if(!t||!t.trim())T.toast('Clipboard is empty. Copy a link first');
+      else if(!/https?:\/\/|www\./i.test(t))T.toast('Clipboard has no link');
+      else addLinks(t);
+    },blocked);
+  });
 
   // Send to Copy: copies the shown Library files into the Copy tab (Library stays as it is).
   $('send').addEventListener('click',function(){
@@ -1063,4 +1073,3 @@ window.store=(function(){
 </script>
 </body>
 </html>
-
